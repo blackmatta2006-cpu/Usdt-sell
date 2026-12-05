@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">SwapDesk</string>
+    <string name="tagline_otc">Instant USDT to INR OTC Desk</string>
+    <string name="sign_in_with_google">Continue with Google</string>
+    <string name="complete_signup_title">Complete Your Seller Account</string>
+    <string name="complete_signup_subtitle">Verify your contact details to start selling USDT for instant INR payouts.</string>
+    <string name="nav_sell">Sell USDT</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_admin">Admin</string>
+    <string name="desk_live">DESK LIVE</string>
+    <string name="desk_paused">DESK PAUSED</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

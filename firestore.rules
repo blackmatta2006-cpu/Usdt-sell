@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Global Default-Deny Safety Net
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'blackmatta2006@gmail.com' &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isNumber(v) {
+      return v is int || v is float;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPlatformConfig(data) {
+      return isNumber(data.usdtSellRateInr) && data.usdtSellRateInr > 0 && data.usdtSellRateInr <= 10000 &&
+             isNumber(data.minUsdt) && data.minUsdt >= 1 && data.minUsdt <= 100000 &&
+             isNumber(data.maxUsdt) && data.maxUsdt >= data.minUsdt && data.maxUsdt <= 1000000 &&
+             data.trc20Address is string && data.trc20Address.size() >= 10 && data.trc20Address.size() <= 128 &&
+             data.bep20Address is string && data.bep20Address.size() >= 10 && data.bep20Address.size() <= 128 &&
+             data.polygonAddress is string && data.polygonAddress.size() >= 10 && data.polygonAddress.size() <= 128 &&
+             data.deskActive is bool &&
+             data.announcement is string && data.announcement.size() <= 300 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20 &&
+             (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 32)) &&
+             data.kycStatus in ['PENDING', 'VERIFIED', 'REJECTED'] &&
+             data.accountStatus in ['ACTIVE', 'FROZEN'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPayoutMethod(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.methodType in ['UPI', 'BANK'] &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+             data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 80 &&
+             (!('upiId' in data) || (data.upiId is string && data.upiId.size() <= 80)) &&
+             (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 80)) &&
+             (!('accountNumber' in data) || (data.accountNumber is string && data.accountNumber.size() <= 40)) &&
+             (!('ifscCode' in data) || (data.ifscCode is string && data.ifscCode.size() <= 20)) &&
+             data.primaryMethod is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (
+               (data.methodType == 'UPI' && 'upiId' in data && data.upiId is string && data.upiId.size() >= 3) ||
+               (data.methodType == 'BANK' && 'bankName' in data && data.bankName.size() >= 2 &&
+                'accountNumber' in data && data.accountNumber.size() >= 6 &&
+                'ifscCode' in data && data.ifscCode.size() >= 4)
+             );
+    }
+
+    function isValidSellOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 80 &&
+             data.userPhone is string && data.userPhone.size() >= 6 && data.userPhone.size() <= 20 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 120 &&
+             isNumber(data.amountUsdt) && data.amountUsdt >= 1 && data.amountUsdt <= 1000000 &&
+             isNumber(data.rateInr) && data.rateInr > 0 && data.rateInr <= 10000 &&
+             isNumber(data.totalInr) && data.totalInr > 0 && data.totalInr <= 10000000000 &&
+             data.network in ['TRC20', 'BEP20', 'POLYGON'] &&
+             data.depositAddress is string && data.depositAddress.size() >= 10 && data.depositAddress.size() <= 128 &&
+             data.txHash is string && data.txHash.size() >= 6 && data.txHash.size() <= 128 &&
+             data.payoutType in ['UPI', 'BANK'] &&
+             data.payoutSummary is string && data.payoutSummary.size() >= 3 && data.payoutSummary.size() <= 160 &&
+             data.payoutHolderName is string && data.payoutHolderName.size() >= 2 && data.payoutHolderName.size() <= 80 &&
+             (!('userNote' in data) || (data.userNote is string && data.userNote.size() <= 240)) &&
+             data.status in ['PENDING', 'VERIFYING', 'PAID', 'REJECTED', 'CANCELLED'] &&
+             (!('utrNumber' in data) || (data.utrNumber is string && data.utrNumber.size() <= 64)) &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 240)) &&
+             (!('processedBy' in data) || (data.processedBy is string && data.processedBy.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{adminUid}
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(adminUid) &&
+                       isValidAdminRecord(incoming()) &&
+                       incoming().keys().hasAll(['email', 'displayName', 'grantedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['email', 'displayName', 'grantedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().grantedBy == request.auth.uid &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(adminUid) &&
+                       isValidAdminRecord(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().grantedBy == existing().grantedBy &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /platform_config/{configId}
+    // -------------------------------------------------------------------------
+    match /platform_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(configId) &&
+                       isValidPlatformConfig(incoming()) &&
+                       incoming().keys().hasAll([
+                         'usdtSellRateInr', 'minUsdt', 'maxUsdt',
+                         'trc20Address', 'bep20Address', 'polygonAddress',
+                         'deskActive', 'announcement', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'usdtSellRateInr', 'minUsdt', 'maxUsdt',
+                         'trc20Address', 'bep20Address', 'polygonAddress',
+                         'deskActive', 'announcement', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(configId) &&
+                       isValidPlatformConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'usdtSellRateInr', 'minUsdt', 'maxUsdt',
+                         'trc20Address', 'bep20Address', 'polygonAddress',
+                         'deskActive', 'announcement', 'updatedBy', 'updatedAt'
+                       ]) &&
+                       isAdmin();
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId}
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().kycStatus == 'PENDING' &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'phone',
+                         'kycStatus', 'accountStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'phone', 'referralCode',
+                         'kycStatus', 'accountStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Owner updates own contact details
+                         (request.auth.uid == userId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'referralCode', 'updatedAt'])) ||
+                         // Action 2: Admin updates KYC or Account Status
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['kycStatus', 'accountStatus', 'updatedAt']))
+                       );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/payout_methods/{methodId}
+      // -----------------------------------------------------------------------
+      match /payout_methods/{methodId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(methodId) &&
+                      (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(methodId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'methodType', 'label', 'holderName',
+                           'primaryMethod', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'methodType', 'label', 'holderName',
+                           'upiId', 'bankName', 'accountNumber', 'ifscCode',
+                           'primaryMethod', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPayoutMethod(incoming()) &&
+                         exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(methodId) &&
+                         isValidPayoutMethod(incoming()) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().methodType == existing().methodType &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'holderName', 'upiId', 'bankName',
+                           'accountNumber', 'ifscCode', 'primaryMethod', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(methodId) &&
+                         request.auth.uid == userId;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // /sell_orders/{orderId}
+    // -------------------------------------------------------------------------
+    match /sell_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) &&
+                    (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+                     (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'userPhone', 'userEmail',
+                         'amountUsdt', 'rateInr', 'totalInr', 'network',
+                         'depositAddress', 'txHash', 'payoutType', 'payoutSummary',
+                         'payoutHolderName', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'userPhone', 'userEmail',
+                         'amountUsdt', 'rateInr', 'totalInr', 'network',
+                         'depositAddress', 'txHash', 'payoutType', 'payoutSummary',
+                         'payoutHolderName', 'userNote', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSellOrder(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountStatus == 'ACTIVE';
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidSellOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().userName == existing().userName &&
+                       incoming().userPhone == existing().userPhone &&
+                       incoming().userEmail == existing().userEmail &&
+                       incoming().amountUsdt == existing().amountUsdt &&
+                       incoming().rateInr == existing().rateInr &&
+                       incoming().totalInr == existing().totalInr &&
+                       incoming().network == existing().network &&
+                       incoming().depositAddress == existing().depositAddress &&
+                       incoming().txHash == existing().txHash &&
+                       incoming().payoutType == existing().payoutType &&
+                       incoming().payoutSummary == existing().payoutSummary &&
+                       incoming().payoutHolderName == existing().payoutHolderName &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Seller cancels own PENDING order (terminal lock prevents editing non-PENDING)
+                         (request.auth.uid == existing().userId &&
+                          existing().status == 'PENDING' &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         // Action 2: Admin verifies, marks PAID with UTR, or rejects order (with admin override)
+                         (isAdmin() &&
+                          incoming().processedBy == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'utrNumber', 'adminNote', 'processedBy', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if false;
+    }
+  }
+}

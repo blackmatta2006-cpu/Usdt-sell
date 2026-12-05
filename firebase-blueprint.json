@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized administrator registry document keyed by user UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Verified email address of the admin."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the admin."
+        },
+        "grantedBy": {
+          "type": "string",
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when admin access was granted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when updated."
+        }
+      },
+      "required": ["email", "displayName", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Live USDT-to-INR exchange rate, limits, deposit wallet addresses, and desk status managed by admins.",
+      "type": "object",
+      "properties": {
+        "usdtSellRateInr": {
+          "type": "number",
+          "description": "Live INR payout rate per 1 USDT."
+        },
+        "minUsdt": {
+          "type": "number",
+          "description": "Minimum USDT amount per sell order."
+        },
+        "maxUsdt": {
+          "type": "number",
+          "description": "Maximum USDT amount per sell order."
+        },
+        "trc20Address": {
+          "type": "string",
+          "description": "Tron TRC-20 USDT deposit wallet address."
+        },
+        "bep20Address": {
+          "type": "string",
+          "description": "BSC BEP-20 USDT deposit wallet address."
+        },
+        "polygonAddress": {
+          "type": "string",
+          "description": "Polygon USDT deposit wallet address."
+        },
+        "deskActive": {
+          "type": "boolean",
+          "description": "Whether the OTC sell desk is currently accepting new orders."
+        },
+        "announcement": {
+          "type": "string",
+          "description": "Optional live banner announcement shown to all users."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who last updated configuration."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "usdtSellRateInr",
+        "minUsdt",
+        "maxUsdt",
+        "trc20Address",
+        "bep20Address",
+        "polygonAddress",
+        "deskActive",
+        "announcement",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered seller profile containing contact details, KYC status, and account state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User full legal name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User Google account email."
+        },
+        "phone": {
+          "type": "string",
+          "description": "User mobile number for payout notifications."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Optional referral code entered during sign-up."
+        },
+        "kycStatus": {
+          "type": "string",
+          "enum": ["PENDING", "VERIFIED", "REJECTED"],
+          "description": "Admin-managed KYC verification status."
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["ACTIVE", "FROZEN"],
+          "description": "Admin-managed account operating status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "phone",
+        "kycStatus",
+        "accountStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayoutMethod": {
+      "title": "PayoutMethod",
+      "description": "User-saved INR payout destination (UPI ID or Bank Account).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "methodType": {
+          "type": "string",
+          "enum": ["UPI", "BANK"],
+          "description": "Payout rail type."
+        },
+        "label": {
+          "type": "string",
+          "description": "User-friendly nickname for this payout method."
+        },
+        "holderName": {
+          "type": "string",
+          "description": "Beneficiary account holder name."
+        },
+        "upiId": {
+          "type": "string",
+          "description": "UPI VPA handle when methodType is UPI."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Bank name when methodType is BANK."
+        },
+        "accountNumber": {
+          "type": "string",
+          "description": "Bank account number when methodType is BANK."
+        },
+        "ifscCode": {
+          "type": "string",
+          "description": "Indian Financial System Code when methodType is BANK."
+        },
+        "primaryMethod": {
+          "type": "boolean",
+          "description": "Whether this method is marked as default."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "methodType",
+        "label",
+        "holderName",
+        "primaryMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SellOrder": {
+      "title": "SellOrder",
+      "description": "A USDT-to-INR sell transaction submitted by a seller and settled by an admin.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Seller Firebase Auth UID."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Seller full name snapshot."
+        },
+        "userPhone": {
+          "type": "string",
+          "description": "Seller phone snapshot."
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Seller email snapshot."
+        },
+        "amountUsdt": {
+          "type": "number",
+          "description": "USDT quantity sold."
+        },
+        "rateInr": {
+          "type": "number",
+          "description": "Locked INR rate per USDT at submission."
+        },
+        "totalInr": {
+          "type": "number",
+          "description": "Total INR payout amount."
+        },
+        "network": {
+          "type": "string",
+          "enum": ["TRC20", "BEP20", "POLYGON"],
+          "description": "Blockchain network used for USDT transfer."
+        },
+        "depositAddress": {
+          "type": "string",
+          "description": "Desk wallet address where USDT was sent."
+        },
+        "txHash": {
+          "type": "string",
+          "description": "Blockchain transaction hash submitted by seller."
+        },
+        "payoutType": {
+          "type": "string",
+          "enum": ["UPI", "BANK"],
+          "description": "Payout rail selected for INR transfer."
+        },
+        "payoutSummary": {
+          "type": "string",
+          "description": "Formatted UPI ID or Bank/Account/IFSC destination snapshot."
+        },
+        "payoutHolderName": {
+          "type": "string",
+          "description": "Beneficiary name snapshot."
+        },
+        "userNote": {
+          "type": "string",
+          "description": "Optional note from seller."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "VERIFYING", "PAID", "REJECTED", "CANCELLED"],
+          "description": "Order lifecycle status."
+        },
+        "utrNumber": {
+          "type": "string",
+          "description": "Admin-entered UPI/IMPS/NEFT UTR reference once paid."
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Admin remark or rejection reason."
+        },
+        "processedBy": {
+          "type": "string",
+          "description": "Admin UID who processed the order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userPhone",
+        "userEmail",
+        "amountUsdt",
+        "rateInr",
+        "totalInr",
+        "network",
+        "depositAddress",
+        "txHash",
+        "payoutType",
+        "payoutSummary",
+        "payoutHolderName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted registry of administrator UIDs."
+    },
+    "/platform_config/{configId}": {
+      "schema": { "$ref": "#/entities/PlatformConfig" },
+      "description": "Global exchange rate, deposit wallets, and desk availability config."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered seller profiles with PII isolation."
+    },
+    "/users/{userId}/payout_methods/{methodId}": {
+      "schema": { "$ref": "#/entities/PayoutMethod" },
+      "description": "Private INR payout accounts (UPI / Bank) owned by each user."
+    },
+    "/sell_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/SellOrder" },
+      "description": "USDT sell orders scoped by userId for sellers and visible to admins."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SwapDesk",
+  "description": "USDT to INR sell platform with onboarding, live sell orders, payout tracking, and a real-time admin management panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
