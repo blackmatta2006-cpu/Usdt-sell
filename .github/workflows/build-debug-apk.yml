@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -78,3 +78,18 @@ jobs:
           path: dist/SwapDesk-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK download link to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="debug-latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/SwapDesk-debug.apk --clobber
+          else
+            gh release create "$TAG" dist/SwapDesk-debug.apk \
+              --title "SwapDesk Debug APK (Latest)" \
+              --notes "Latest automatically built Debug APK for SwapDesk." \
+              --prerelease
+          fi
